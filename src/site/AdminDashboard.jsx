@@ -27,6 +27,10 @@ const EMPTY = {
   youtube: "",
   maps: "",
   instapay: "",
+  wallet1: "",   // ← جديد
+  wallet2: "",   // ← جديد
+  wallet3: "",   // ← جديد
+  wallet4: "",
   custom_url: "",
   custom_label: "",
 };
@@ -268,6 +272,7 @@ export default function AdminDashboard() {
             />
             <small>Username or full link</small>
           </div>
+          
 
           <div className="admin-field">
             <label>Google Maps</label>
@@ -280,6 +285,53 @@ export default function AdminDashboard() {
             <small>Full share link</small>
           </div>
         </div>
+
+        {/* ===== Electronic Wallets ===== */}
+<h3 className="admin-section-title" style={{ marginTop: 24 }}>
+  Electronic Wallets
+</h3>
+
+<div className="admin-grid-2">
+  <div className="admin-field">
+    <label>Vodafone Cash Link</label>
+    <input
+      className="admin-input"
+      placeholder="https://..."
+      value={form.wallet1}
+      onChange={(e) => update("wallet1", e.target.value)}
+    />
+  </div>
+
+  <div className="admin-field">
+    <label>Orange Cash Link</label>
+    <input
+      className="admin-input"
+      placeholder="https://..."
+      value={form.wallet2}
+      onChange={(e) => update("wallet2", e.target.value)}
+    />
+  </div>
+
+  <div className="admin-field">
+    <label>E& Money Link</label>
+    <input
+      className="admin-input"
+      placeholder="https://..."
+      value={form.wallet3}
+      onChange={(e) => update("wallet3", e.target.value)}
+    />
+  </div>
+
+  <div className="admin-field">
+    <label>WE Pay Link</label>
+    <input
+      className="admin-input"
+      placeholder="https://..."
+      value={form.wallet4}
+      onChange={(e) => update("wallet4", e.target.value)}
+    />
+  </div>
+</div>
 
         {/* ===== Social Links ===== */}
         <h3 className="admin-section-title" style={{ marginTop: 24 }}>
