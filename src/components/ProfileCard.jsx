@@ -12,17 +12,24 @@ import {
   FaTelegram,       // ← جديد
   FaYoutube,        // ← جديد
   FaMapMarkerAlt, 
-  FaBookOpen,// ← جديد
+  FaUtensils,// ← جديد
 } from "react-icons/fa";
 import { SiThreads } from "react-icons/si";
 import { Globe, Link2 } from "lucide-react";  // ← Link2 جديد
+
+const WALLET_LOGOS = {
+  wallet1: "https://res.cloudinary.com/dqyxzsnyq/image/upload/v1795690140/OIP_ktax9t.webp",
+  wallet2: "https://res.cloudinary.com/dqyxzsnyq/image/upload/v1795690187/OIP_kgq72m.webp",
+  wallet3: "https://res.cloudinary.com/dqyxzsnyq/image/upload/v1795690293/download_xi8xug.webp",
+  wallet4: "https://res.cloudinary.com/dqyxzsnyq/image/upload/v1795690374/OIP_oekety.webp",
+};
 
 export default function ProfileCard({ data, type }) {
   const links = [
      {
       key: "menu",
       url: data.menu_url,
-      icon: <FaBookOpen />,
+      icon: <FaUtensils />,
       label: "Menu",
     },
   {
@@ -158,6 +165,34 @@ export default function ProfileCard({ data, type }) {
       icon: <img src="https://res.cloudinary.com/dqyxzsnyq/image/upload/v1793452548/instapay-rHt5wPTI_a8xbc3.png" alt="InstaPay" className="instapay-icon" />,
       label: "InstaPay",
     },
+    {
+  key: "wallet1",
+  url: data.wallet1 &&
+    (data.wallet1.startsWith("http") ? data.wallet1 : `https://${data.wallet1}`),
+  icon: <img src={WALLET_LOGOS.wallet1} alt="Wallet 1" className="instapay-icon" />,
+  label: "Wallet 1",
+},
+{
+  key: "wallet2",
+  url: data.wallet2 &&
+    (data.wallet2.startsWith("http") ? data.wallet2 : `https://${data.wallet2}`),
+  icon: <img src={WALLET_LOGOS.wallet2} alt="Wallet 2" className="instapay-icon" />,
+  label: "Wallet 2",
+},
+{
+  key: "wallet3",
+  url: data.wallet3 &&
+    (data.wallet3.startsWith("http") ? data.wallet3 : `https://${data.wallet3}`),
+  icon: <img src={WALLET_LOGOS.wallet3} alt="Wallet 3" className="instapay-icon" />,
+  label: "Wallet 3",
+},
+{
+  key: "wallet4",
+  url: data.wallet4 &&
+    (data.wallet4.startsWith("http") ? data.wallet4 : `https://${data.wallet4}`),
+  icon: <img src={WALLET_LOGOS.wallet4} alt="Wallet 4" className="instapay-icon" />,
+  label: "Wallet 4",
+},
 {
       key: data.custom_label || "custom",
       url:
