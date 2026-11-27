@@ -5,7 +5,7 @@ import {
   Link,
   Outlet,
   Navigate,
-} from "react-router-dom";
+} from "react-router-dom"; 
 import { I18nProvider } from "./lib/i18n";
 import { Nav } from "./components/Nav";
 import { Hero } from "./components/Hero";
