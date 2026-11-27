@@ -4,8 +4,7 @@ import {
   Route,
   Link,
   Outlet,
-  Navigate,
-} from "react-router-dom"; 
+} from "react-router-dom";
 import { I18nProvider } from "./lib/i18n";
 import { Nav } from "./components/Nav";
 import { Hero } from "./components/Hero";
@@ -22,7 +21,7 @@ import AdminLogin from "./site/AdminLogin";
 import AdminDashboard from "./site/AdminDashboard";
 import AdminRoute from "./components/AdminRoute";
 
-// 1. استيراد الراوتس بتاعة المطاعم من الفولدر الجديد
+// استيراد الراوتس بتاعة المطاعم
 import { restaurantRoutes } from "./features/restaurant-system/RestaurantRoutes";
 
 function Layout() {
@@ -84,13 +83,12 @@ export default function App() {
             }
           />
 
-          {/* 2. هنا بنعمل Loop على الراوتس بتاعة المطاعم ونحطها هنا */}
-          {/* مهم جداً: السطر ده لازم يكون قبل الـ path="*" عشان يشتغل */}
+          {/* راوتس المطاعم (لازم تكون قبل الـ 404) */}
           {restaurantRoutes.map((route) => (
             <Route key={route.path} path={route.path} element={route.element} />
           ))}
 
-          {/* 3. الراوت ده لازم يفضل في الآخر خالص عشان يمسك أي لينك غلط */}
+          {/* أي لينك غلط هيروح هنا */}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
