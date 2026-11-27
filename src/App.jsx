@@ -22,6 +22,9 @@ import AdminLogin from "./site/AdminLogin";
 import AdminDashboard from "./site/AdminDashboard";
 import AdminRoute from "./components/AdminRoute";
 
+// 1. استيراد الراوتس بتاعة المطاعم من الفولدر الجديد
+import { restaurantRoutes } from "./features/restaurant-system/RestaurantRoutes";
+
 function Layout() {
   return (
     <>
@@ -81,6 +84,13 @@ export default function App() {
             }
           />
 
+          {/* 2. هنا بنعمل Loop على الراوتس بتاعة المطاعم ونحطها هنا */}
+          {/* مهم جداً: السطر ده لازم يكون قبل الـ path="*" عشان يشتغل */}
+          {restaurantRoutes.map((route) => (
+            <Route key={route.path} path={route.path} element={route.element} />
+          ))}
+
+          {/* 3. الراوت ده لازم يفضل في الآخر خالص عشان يمسك أي لينك غلط */}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
