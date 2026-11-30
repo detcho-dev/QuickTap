@@ -23,6 +23,8 @@ import AdminRoute from "./components/AdminRoute";
 
 // استيراد الراوتس بتاعة المطاعم
 import { restaurantRoutes } from "./features/restaurant-system/RestaurantRoutes";
+// 👇 NEW
+import { RestaurantAuthProvider } from "./features/restaurant-system/context/RestaurantAuthContext";
 
 function Layout() {
   return (
@@ -65,32 +67,41 @@ export default function App() {
   return (
     <I18nProvider>
       <BrowserRouter>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route path="/" element={<HomePage />} />
-          </Route>
+        {/* 👇 NEW — must wrap <Routes>, so every restaurant page
+               (login, protected dashboard, customer pay) can call
+               useRestaurantAuth() */}
+        <RestaurantAuthProvider>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route path="/" element={<HomePage />} />
+            </Route>
 
-          <Route path="/user/:id" element={<UserPage />} />
-          <Route path="/company/:id" element={<CompanyPage />} />
+            <Route path="/user/:id" element={<UserPage />} />
+            <Route path="/company/:id" element={<CompanyPage />} />
 
-          <Route path="/admin/login" element={<AdminLogin />} />
-          <Route
-            path="/admin"
-            element={
-              <AdminRoute>
-                <AdminDashboard />
-              </AdminRoute>
-            }
-          />
+            <Route path="/admin/login" element={<AdminLogin />} />
+            <Route
+              path="/admin"
+              element={
+                <AdminRoute>
+                  <AdminDashboard />
+                </AdminRoute>
+              }
+            />
 
-          {/* راوتس المطاعم (لازم تكون قبل الـ 404) */}
-          {restaurantRoutes.map((route) => (
-            <Route key={route.path} path={route.path} element={route.element} />
-          ))}
+            {/* راوتس المطاعم (لازم تكون قبل الـ 404) */}
+            {restaurantRoutes.map((route) => (
+              <Route
+                key={route.path}
+                path={route.path}
+                element={route.element}
+              />
+            ))}
 
-          {/* أي لينك غلط هيروح هنا */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+            {/* أي لينك غلط هيروح هنا */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </RestaurantAuthProvider>
       </BrowserRouter>
     </I18nProvider>
   );
