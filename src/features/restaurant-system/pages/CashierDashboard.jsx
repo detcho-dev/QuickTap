@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../../lib/supabase';
 import { CURRENCY } from '../lib/constants';
 import { useRestaurantAuth } from '../context/RestaurantAuthContext';
-import { useRealtimeInvoices } from '../hooks/useRealtimeInvoices'; // <-- Import Hook
+import { useRealtimeInvoices } from '../../hooks/useRealtimeInvoices'; // <-- Import Hook
 import Spinner from '../components/Spinner';
 
 const currencyFormatter = new Intl.NumberFormat('en', {
