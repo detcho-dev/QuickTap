@@ -1,6 +1,6 @@
 // src/features/restaurant-system/pages/CashierDashboard.jsx
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { supabase } from '../lib/supabaseClient';
+import { supabase } from '../../../lib/supabase';
 import { CURRENCY, MOCK_RESTAURANT_ID, TABLE_COUNT } from '../lib/constants';
 import Spinner from '../components/Spinner';
 
