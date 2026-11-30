@@ -5,9 +5,10 @@ import { supabase } from '../../../lib/supabase';
 import { CURRENCY } from '../lib/constants';
 import Spinner from '../components/Spinner';
 
-const currencyFormatter = new Intl.NumberFormat(undefined, {
+const currencyFormatter = new Intl.NumberFormat('en', {
   style: 'currency',
   currency: CURRENCY,
+  currencyDisplay: 'code',
 });
 
 export default function CustomerPayPage() {
@@ -18,7 +19,8 @@ export default function CustomerPayPage() {
   const [restaurant, setRestaurant] = useState(null);
   const [table, setTable] = useState(null);
   const [invoice, setInvoice] = useState(null);
-  const [paying, setPaying] = useState(false);
+  
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const [payError, setPayError] = useState(null);
   const [justPaid, setJustPaid] = useState(false);
 
@@ -88,29 +90,33 @@ export default function CustomerPayPage() {
 
   const handlePay = async () => {
     if (!invoice) return;
-    setPaying(true);
+    
+    setIsRedirecting(true);
     setPayError(null);
 
     try {
-      const { error } = await supabase
-        .from('invoices')
-        .update({ status: 'paid', paid_at: new Date().toISOString() })
-        .eq('id', invoice.id)
-        .eq('status', 'unpaid');
-      if (error) throw error;
+      // Call the Supabase Edge Function
+      const { data, error } = await supabase.functions.invoke('create-paymob-payment', {
+        body: {
+          invoice_id: invoice.id,
+          amount: invoice.amount,
+        },
+      });
 
-      setJustPaid(true);
-      setInvoice(null);
+      if (error) throw new Error(error.message);
+      if (!data?.redirect_url) throw new Error('No redirect URL received from server.');
+
+      // Redirect the customer to Paymob's secure page
+      window.location.href = data.redirect_url;
+
     } catch (error) {
       setPayError(error.message ?? 'Payment failed. Please try again.');
-    } finally {
-      setPaying(false);
+      setIsRedirecting(false);
     }
   };
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950 px-4 py-12 text-slate-100">
-      {/* Ambient glow */}
       <div className="pointer-events-none absolute -top-40 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-emerald-500/20 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-40 right-0 h-96 w-96 rounded-full bg-indigo-500/10 blur-3xl" />
 
@@ -193,15 +199,15 @@ export default function CustomerPayPage() {
               <button
                 type="button"
                 onClick={handlePay}
-                disabled={paying}
+                disabled={isRedirecting}
                 className="mt-8 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 px-6 py-4 text-base font-semibold text-emerald-950 shadow-lg shadow-emerald-500/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {paying && <Spinner size="sm" />}
-                {paying ? 'Processing…' : 'Pay Now'}
+                {isRedirecting && <Spinner size="sm" />}
+                {isRedirecting ? 'Redirecting to Payment…' : 'Pay Now'}
               </button>
 
               <p className="mt-4 text-center text-xs text-slate-500">
-                Demo mode — this simulates payment and marks the invoice as paid.
+                Secure payment powered by Paymob. You will be redirected to complete your payment.
               </p>
             </div>
           </div>
