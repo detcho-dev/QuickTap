@@ -1,24 +1,23 @@
 // src/features/restaurant-system/RestaurantRoutes.jsx
 import { useRoutes } from 'react-router-dom';
+import RestaurantLogin from './pages/RestaurantLogin';
 import CashierDashboard from './pages/CashierDashboard';
 import CustomerPayPage from './pages/CustomerPayPage';
+import RestaurantProtectedRoute from './RestaurantProtectedRoute';
 
-/**
- * Route objects for the restaurant system.
- *
- * Use these with `createBrowserRouter` (spread them into your route array),
- * or map them into an existing declarative <Routes> block.
- */
 export const restaurantRoutes = [
-  { path: '/cashier', element: <CashierDashboard /> },
+  { path: '/restaurant/login', element: <RestaurantLogin /> },
+  {
+    path: '/cashier',
+    element: (
+      <RestaurantProtectedRoute>
+        <CashierDashboard />
+      </RestaurantProtectedRoute>
+    ),
+  },
   { path: '/:restaurantSlug/pay/:tableNumber', element: <CustomerPayPage /> },
 ];
 
-/**
- * Convenience component for apps that render `<RestaurantRoutes />`
- * inside an existing Router. Mount it last (e.g. via a `*` catch-all
- * route) so your existing routes take precedence.
- */
-export default function RestaurantRoutes() {
+export function RestaurantRoutesBlock() {
   return useRoutes(restaurantRoutes);
 }
