@@ -1,16 +1,21 @@
 // src/features/restaurant-system/pages/CashierDashboard.jsx
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../../lib/supabase';
-import { CURRENCY, MOCK_RESTAURANT_ID, TABLE_COUNT } from '../lib/constants';
+import { CURRENCY } from '../lib/constants';
+import { useRestaurantAuth } from '../context/RestaurantAuthContext';
 import Spinner from '../components/Spinner';
 
-const currencyFormatter = new Intl.NumberFormat(undefined, {
+const currencyFormatter = new Intl.NumberFormat('en', {
   style: 'currency',
   currency: CURRENCY,
+  currencyDisplay: 'code',
 });
 
 export default function CashierDashboard() {
-  const [restaurantName, setRestaurantName] = useState('My Restaurant');
+  const { staff, signOut } = useRestaurantAuth();
+  const restaurantId = staff?.restaurant_id;
+  const restaurantName = staff?.restaurant?.name ?? 'Restaurant';
+
   const [tables, setTables] = useState([]);
   const [unpaidByTable, setUnpaidByTable] = useState({}); // tableId -> amount
   const [loading, setLoading] = useState(true);
@@ -24,115 +29,83 @@ export default function CashierDashboard() {
   const [toast, setToast] = useState(null);
 
   const loadData = useCallback(async () => {
+    if (!restaurantId) return;
     setLoading(true);
     setLoadError(null);
 
     try {
-      // 0. Restaurant name (cosmetic)
-      const { data: restaurant, error: restaurantError } = await supabase
-        .from('restaurants')
-        .select('name')
-        .eq('id', MOCK_RESTAURANT_ID)
-        .maybeSingle();
-      if (restaurantError) throw restaurantError;
-      setRestaurantName(restaurant?.name ?? 'My Restaurant');
-
-      // 1. Ensure tables 1..TABLE_COUNT exist
-      const { data: existingTables, error: tablesError } = await supabase
-        .from('tables')
-        .select('id, table_number')
-        .eq('restaurant_id', MOCK_RESTAURANT_ID)
-        .order('table_number', { ascending: true });
-      if (tablesError) throw tablesError;
-
-      let allTables = existingTables ?? [];
-      const existingNumbers = new Set(allTables.map((t) => t.table_number));
-      const missingTables = [];
-      for (let n = 1; n <= TABLE_COUNT; n += 1) {
-        if (!existingNumbers.has(n)) {
-          missingTables.push({
-            restaurant_id: MOCK_RESTAURANT_ID,
-            table_number: n,
-          });
-        }
-      }
-      if (missingTables.length > 0) {
-        const { data: inserted, error: insertError } = await supabase
+      const [tablesRes, invoicesRes] = await Promise.all([
+        supabase
           .from('tables')
-          .insert(missingTables)
-          .select('id, table_number');
-        if (insertError) throw insertError;
-        allTables = [...allTables, ...(inserted ?? [])].sort(
-          (a, b) => a.table_number - b.table_number,
-        );
-      }
-      setTables(allTables);
+          .select('id, table_number')
+          .eq('restaurant_id', restaurantId)
+          .order('table_number', { ascending: true }),
+        supabase
+          .from('invoices')
+          .select('table_id, amount, created_at')
+          .eq('restaurant_id', restaurantId)
+          .eq('status', 'unpaid')
+          .order('created_at', { ascending: false }),
+      ]);
 
-      // 2. Latest unpaid invoice per table
-      const { data: unpaidInvoices, error: invoicesError } = await supabase
-        .from('invoices')
-        .select('table_id, amount, created_at')
-        .eq('restaurant_id', MOCK_RESTAURANT_ID)
-        .eq('status', 'unpaid')
-        .order('created_at', { ascending: false });
-      if (invoicesError) throw invoicesError;
+      if (tablesRes.error) throw tablesRes.error;
+      if (invoicesRes.error) throw invoicesRes.error;
 
-      const unpaidMap = {};
-      for (const invoice of unpaidInvoices ?? []) {
-        if (!(invoice.table_id in unpaidMap)) {
-          unpaidMap[invoice.table_id] = Number(invoice.amount);
-        }
+      setTables(tablesRes.data ?? []);
+
+      // latest unpaid invoice per table wins
+      const map = {};
+      for (const inv of invoicesRes.data ?? []) {
+        if (!(inv.table_id in map)) map[inv.table_id] = Number(inv.amount);
       }
-      setUnpaidByTable(unpaidMap);
-    } catch (error) {
-      setLoadError(error.message ?? 'Failed to load the dashboard.');
+      setUnpaidByTable(map);
+    } catch (err) {
+      setLoadError(err.message ?? 'Failed to load dashboard.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [restaurantId]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
-  // Auto-hide toast
   useEffect(() => {
     if (!toast) return undefined;
     const id = setTimeout(() => setToast(null), 3000);
     return () => clearTimeout(id);
   }, [toast]);
 
-  const openTableModal = (table) => {
+  const openModal = (table) => {
     setSelectedTable(table);
     setAmount('');
     setModalError(null);
   };
 
-  const closeTableModal = () => {
+  const closeModal = () => {
     if (saving) return;
     setSelectedTable(null);
     setAmount('');
     setModalError(null);
   };
 
-  const handleSaveInvoice = async (event) => {
-    event.preventDefault();
-    if (!selectedTable) return;
+  const handleSave = async (e) => {
+    e.preventDefault();
+    if (!selectedTable || !restaurantId) return;
 
-    const parsedAmount = Number(amount);
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+    const parsed = Number(amount);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
       setModalError('Enter an amount greater than 0.');
       return;
     }
 
     setSaving(true);
     setModalError(null);
-
     try {
       const { error } = await supabase.from('invoices').insert({
-        restaurant_id: MOCK_RESTAURANT_ID,
+        restaurant_id: restaurantId,
         table_id: selectedTable.id,
-        amount: parsedAmount,
+        amount: parsed,
         status: 'unpaid',
       });
       if (error) throw error;
@@ -141,8 +114,8 @@ export default function CashierDashboard() {
       setSelectedTable(null);
       setAmount('');
       await loadData();
-    } catch (error) {
-      setModalError(error.message ?? 'Failed to create the invoice.');
+    } catch (err) {
+      setModalError(err.message ?? 'Failed to create invoice.');
     } finally {
       setSaving(false);
     }
@@ -166,16 +139,24 @@ export default function CashierDashboard() {
               {restaurantName}
             </h1>
           </div>
-          <div className="flex flex-wrap gap-2 text-sm">
+
+          <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-slate-300">
               {tables.length} tables
             </span>
             <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-emerald-300">
               {tables.length - openCount} clear
             </span>
-            <span className="rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1.5 text-amber-300">
+            <span className="rounded-full border border-rose-500/20 bg-rose-500/10 px-3 py-1.5 text-rose-300">
               {openCount} open
             </span>
+            <button
+              type="button"
+              onClick={signOut}
+              className="rounded-full border border-white/10 px-3 py-1.5 text-slate-300 transition hover:bg-white/5 hover:text-white"
+            >
+              Sign out
+            </button>
           </div>
         </header>
 
@@ -185,50 +166,54 @@ export default function CashierDashboard() {
           </div>
         )}
 
-        {/* Grid */}
         {loading ? (
           <div className="flex h-64 items-center justify-center">
             <Spinner />
           </div>
+        ) : tables.length === 0 ? (
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-10 text-center text-sm text-slate-400">
+            No tables configured for this restaurant yet.
+          </div>
         ) : (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
             {tables.map((table) => {
-              const unpaidAmount = unpaidByTable[table.id];
-              const isOpen = unpaidAmount !== undefined;
+              const unpaid = unpaidByTable[table.id];
+              const isOpen = unpaid !== undefined;
 
               return (
                 <button
                   key={table.id}
                   type="button"
-                  onClick={() => openTableModal(table)}
+                  onClick={() => openModal(table)}
                   className={[
                     'group relative flex flex-col items-start gap-3 rounded-2xl border p-5 text-left transition',
                     'hover:-translate-y-0.5 hover:shadow-lg',
                     'focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400',
                     isOpen
-                      ? 'border-amber-500/30 bg-amber-500/5'
+                      ? 'border-rose-500/30 bg-rose-500/[0.06]'
                       : 'border-white/10 bg-white/[0.03]',
                   ].join(' ')}
                 >
+                  {isOpen && (
+                    <span className="absolute right-3 top-3 rounded-full bg-rose-500/20 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-rose-200">
+                      {currencyFormatter.format(unpaid)} pending
+                    </span>
+                  )}
+
                   <span className="text-xs font-medium uppercase tracking-wider text-slate-400">
                     Table
                   </span>
                   <span className="text-2xl font-bold">{table.table_number}</span>
+
                   {isOpen ? (
-                    <span className="text-sm font-medium text-amber-300">
-                      {currencyFormatter.format(unpaidAmount)} due
+                    <span className="text-sm font-medium text-rose-300">
+                      {currencyFormatter.format(unpaid)} unpaid
                     </span>
                   ) : (
                     <span className="text-sm font-medium text-emerald-300">
                       Clear
                     </span>
                   )}
-                  <span
-                    className={[
-                      'absolute right-3 top-3 h-2 w-2 rounded-full',
-                      isOpen ? 'bg-amber-400' : 'bg-emerald-400',
-                    ].join(' ')}
-                  />
                 </button>
               );
             })}
@@ -249,7 +234,7 @@ export default function CashierDashboard() {
           <button
             type="button"
             aria-label="Close dialog"
-            onClick={closeTableModal}
+            onClick={closeModal}
             className="absolute inset-0 bg-black/70 backdrop-blur-sm"
           />
           <div className="relative w-full max-w-md rounded-3xl border border-white/10 bg-slate-900 p-6 shadow-2xl">
@@ -264,7 +249,7 @@ export default function CashierDashboard() {
               </div>
               <button
                 type="button"
-                onClick={closeTableModal}
+                onClick={closeModal}
                 className="rounded-full p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"
                 aria-label="Close"
               >
@@ -272,13 +257,12 @@ export default function CashierDashboard() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveInvoice} className="space-y-5">
+            <form onSubmit={handleSave} className="space-y-5">
               <label className="block">
                 <span className="mb-2 block text-sm font-medium text-slate-300">
                   Total amount ({CURRENCY})
                 </span>
                 <input
-                  // eslint-disable-next-line jsx-a11y/no-autofocus
                   autoFocus
                   type="number"
                   inputMode="decimal"
@@ -298,7 +282,7 @@ export default function CashierDashboard() {
               <div className="flex gap-3">
                 <button
                   type="button"
-                  onClick={closeTableModal}
+                  onClick={closeModal}
                   disabled={saving}
                   className="flex-1 rounded-xl border border-white/10 px-4 py-3 text-sm font-semibold text-slate-300 transition hover:bg-white/5 disabled:opacity-50"
                 >
