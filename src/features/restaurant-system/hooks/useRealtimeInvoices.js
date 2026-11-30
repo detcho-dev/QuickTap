@@ -1,4 +1,4 @@
-// src/features/restaurant-system/hooks/useRealtimeInvoices.js
+ // src/features/restaurant-system/hooks/useRealtimeInvoices.js
 import { useEffect, useState } from 'react';
 import { supabase } from '../../../lib/supabase';
 
