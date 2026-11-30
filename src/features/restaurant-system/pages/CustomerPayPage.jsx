@@ -1,7 +1,7 @@
 // src/features/restaurant-system/pages/CustomerPayPage.jsx
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { supabase } from '../lib/supabaseClient';
+import { supabase } from '../../../lib/supabase'';
 import { CURRENCY } from '../lib/constants';
 import Spinner from '../components/Spinner';
 
