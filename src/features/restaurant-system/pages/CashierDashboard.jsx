@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../../lib/supabase';
 import { CURRENCY } from '../lib/constants';
 import { useRestaurantAuth } from '../context/RestaurantAuthContext';
+import { useRealtimeInvoices } from '../hooks/useRealtimeInvoices'; // <-- Import Hook
 import Spinner from '../components/Spinner';
 
 const currencyFormatter = new Intl.NumberFormat('en', {
@@ -17,7 +18,7 @@ export default function CashierDashboard() {
   const restaurantName = staff?.restaurant?.name ?? 'Restaurant';
 
   const [tables, setTables] = useState([]);
-  const [unpaidByTable, setUnpaidByTable] = useState({}); // tableId -> amount
+  const [unpaidByTable, setUnpaidByTable] = useState({}); 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
 
@@ -28,6 +29,7 @@ export default function CashierDashboard() {
 
   const [toast, setToast] = useState(null);
 
+  // --- Initial Data Fetch ---
   const loadData = useCallback(async () => {
     if (!restaurantId) return;
     setLoading(true);
@@ -53,7 +55,6 @@ export default function CashierDashboard() {
 
       setTables(tablesRes.data ?? []);
 
-      // latest unpaid invoice per table wins
       const map = {};
       for (const inv of invoicesRes.data ?? []) {
         if (!(inv.table_id in map)) map[inv.table_id] = Number(inv.amount);
@@ -70,6 +71,50 @@ export default function CashierDashboard() {
     loadData();
   }, [loadData]);
 
+  // --- Realtime Event Handlers ---
+  const handleRealtimeInsert = useCallback((invoice) => {
+    // Add the new amount to the table instantly
+    setUnpaidByTable((prev) => ({
+      ...prev,
+      [invoice.table_id]: Number(invoice.amount),
+    }));
+    
+    // Find the table number for the toast message
+    setTables((currentTables) => {
+      const table = currentTables.find((t) => t.id === invoice.table_id);
+      if (table) {
+        setToast(`Realtime: New bill created for Table ${table.table_number}`);
+      }
+      return currentTables;
+    });
+  }, []);
+
+  const handleRealtimeUpdate = useCallback((invoice) => {
+    // Remove the pending amount since it was paid
+    setUnpaidByTable((prev) => {
+      const next = { ...prev };
+      delete next[invoice.table_id];
+      return next;
+    });
+
+    // Find the table number for the toast message
+    setTables((currentTables) => {
+      const table = currentTables.find((t) => t.id === invoice.table_id);
+      if (table) {
+        setToast(`Realtime: Table ${table.table_number} just paid!`);
+      }
+      return currentTables;
+    });
+  }, []);
+
+  // Initialize Realtime Hook
+  const { isLive } = useRealtimeInvoices(
+    restaurantId,
+    handleRealtimeInsert,
+    handleRealtimeUpdate
+  );
+
+  // --- UI Helpers (Auto-hide Toast) ---
   useEffect(() => {
     if (!toast) return undefined;
     const id = setTimeout(() => setToast(null), 3000);
@@ -89,6 +134,7 @@ export default function CashierDashboard() {
     setModalError(null);
   };
 
+  // --- Manual Invoice Creation (Unchanged) ---
   const handleSave = async (e) => {
     e.preventDefault();
     if (!selectedTable || !restaurantId) return;
@@ -113,7 +159,11 @@ export default function CashierDashboard() {
       setToast(`Invoice created for Table ${selectedTable.table_number}.`);
       setSelectedTable(null);
       setAmount('');
-      await loadData();
+      
+      // Note: We don't necessarily need to call loadData() anymore 
+      // because Realtime will catch this insert automatically.
+      // However, calling it ensures strict consistency if Realtime disconnects.
+      await loadData(); 
     } catch (err) {
       setModalError(err.message ?? 'Failed to create invoice.');
     } finally {
@@ -129,15 +179,34 @@ export default function CashierDashboard() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <div className="mx-auto max-w-6xl px-6 py-10">
+        
         {/* Header */}
         <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-400">
               Cashier Dashboard
             </p>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight">
-              {restaurantName}
-            </h1>
+            <div className="mt-1 flex items-center gap-3">
+              <h1 className="text-3xl font-bold tracking-tight">
+                {restaurantName}
+              </h1>
+              
+              {/* Live Indicator */}
+              <div 
+                className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1"
+                title={isLive ? 'Connected to Live Updates' : 'Disconnected'}
+              >
+                <span className="relative flex h-2 w-2">
+                  {isLive && (
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+                  )}
+                  <span className={`relative inline-flex h-2 w-2 rounded-full ${isLive ? 'bg-emerald-500' : 'bg-rose-500'}`}></span>
+                </span>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                  {isLive ? 'Live' : 'Offline'}
+                </span>
+              </div>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -160,6 +229,7 @@ export default function CashierDashboard() {
           </div>
         </header>
 
+        {/* ... (Rest of the Dashboard UI stays exactly the same) ... */}
         {loadError && (
           <div className="mb-6 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200">
             {loadError}
@@ -228,7 +298,7 @@ export default function CashierDashboard() {
         </div>
       )}
 
-      {/* Modal */}
+      {/* Modal - unchanged from previous version */}
       {selectedTable && (
         <div className="fixed inset-0 z-40 flex items-center justify-center p-4">
           <button
