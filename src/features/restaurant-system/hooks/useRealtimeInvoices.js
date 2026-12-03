@@ -42,13 +42,16 @@ export function useRealtimeInvoices(restaurantId, onInsert, onUpdate) {
         }
       )
       .subscribe((status, err) => {
-        if (status === 'SUBSCRIBED') {
-          setIsLive(true);
-        } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR') {
-          setIsLive(false);
-          console.error('[Realtime] Channel error:', err);
-        }
-      });
+  console.log('Realtime Status:', status); // Logs 'SUBSCRIBED', 'CHANNEL_ERROR', etc.
+  
+  if (status === 'SUBSCRIBED') {
+    setIsLive(true);
+  } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR') {
+    setIsLive(false);
+    // Log the detailed error object
+    console.error('[Realtime] Channel Error Details:', err);
+  }
+});
 
     // Cleanup: remove the channel when the component unmounts
     return () => {
