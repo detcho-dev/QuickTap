@@ -55,7 +55,7 @@ export function useRealtimeInvoices(restaurantId, onInsert, onUpdate) {
 
     // Cleanup function
     return () => {
-      // Unsubscribe prevents memory leaks and duplicate connections
+      // Explicitly unsubscribe first, then remove the channel
       channel.unsubscribe().then(() => {
         supabase.removeChannel(channel);
       });
