@@ -6,9 +6,13 @@ export function useRealtimeInvoices(restaurantId, onInsert, onUpdate) {
   const [isLive, setIsLive] = useState(false);
 
   useEffect(() => {
-    if (!restaurantId) return undefined;
+    // If there is no restaurant ID, don't try to connect
+    if (!restaurantId) {
+      setIsLive(false);
+      return undefined;
+    }
 
-    // Create a unique channel name for this restaurant
+    // Create a unique channel name for this specific restaurant
     const channel = supabase
       .channel(`realtime-invoices-${restaurantId}`)
       .on(
@@ -20,7 +24,7 @@ export function useRealtimeInvoices(restaurantId, onInsert, onUpdate) {
           filter: `restaurant_id=eq.${restaurantId}`,
         },
         (payload) => {
-          // Only care about new unpaid bills
+          // Only trigger if the new invoice is unpaid
           if (payload.new.status === 'unpaid') {
             onInsert(payload.new);
           }
@@ -35,25 +39,27 @@ export function useRealtimeInvoices(restaurantId, onInsert, onUpdate) {
           filter: `restaurant_id=eq.${restaurantId}`,
         },
         (payload) => {
-          // Check if the status changed from unpaid to paid
+          // Trigger if the invoice was changed from unpaid to paid
           if (payload.old.status === 'unpaid' && payload.new.status === 'paid') {
             onUpdate(payload.new);
           }
         }
       )
       .subscribe((status, err) => {
-  console.log('Realtime Status:', status); // Logs 'SUBSCRIBED', 'CHANNEL_ERROR', etc.
-  
-  if (status === 'SUBSCRIBED') {
-    setIsLive(true);
-  } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR') {
-    setIsLive(false);
-    // Log the detailed error object
-    console.error('[Realtime] Channel Error Details:', err);
-  }
-});
+        console.log('Realtime Status:', status);
 
-    // Cleanup: remove the channel when the component unmounts
+        if (status === 'SUBSCRIBED') {
+          setIsLive(true);
+        } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR') {
+          setIsLive(false);
+          // Log the detailed error object
+          console.error('[Realtime] Channel Error Details:', err);
+        }
+      });
+
+    // Cleanup function: This runs when the component unmounts
+    // or if restaurantId/onInsert/onUpdate changes. It ensures
+    // the WebSocket connection is gracefully closed.
     return () => {
       supabase.removeChannel(channel);
     };
