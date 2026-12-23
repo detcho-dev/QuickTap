@@ -22,6 +22,12 @@ import AdminLogin from "./site/AdminLogin";
 import AdminDashboard from "./site/AdminDashboard";
 import AdminRoute from "./components/AdminRoute";
 
+// App pages (mobile app only)
+import AppLogin from "./app/AppLogin";
+import AppRegister from "./app/AppRegister";
+import AppHome from "./app/AppHome";
+import RequireAppAuth from "./components/RequireAppAuth";
+
 // استيراد الراوتس بتاعة المطاعم
 import { restaurantRoutes } from "./features/restaurant-system/RestaurantRoutes";
 import { RestaurantAuthProvider } from "./features/restaurant-system/context/RestaurantAuthContext";
@@ -66,10 +72,14 @@ function NotFound() {
 export default function App() {
   // تسجيل الـ Service Worker (PWA)
   useEffect(() => {
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').then(() => {
-        console.log('SW registered');
-      }).catch(console.error);
+    if ("serviceWorker" in navigator) {
+      const onLoad = () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      };
+      if (document.readyState === "complete") onLoad();
+      else window.addEventListener("load", onLoad);
+
+      return () => window.removeEventListener("load", onLoad);
     }
   }, []);
 
@@ -84,6 +94,18 @@ export default function App() {
 
             <Route path="/user/:id" element={<UserPage />} />
             <Route path="/company/:id" element={<CompanyPage />} />
+
+            {/* Mobile App Auth (بدون Nav/Footer) */}
+            <Route path="/app/login" element={<AppLogin />} />
+            <Route path="/app/register" element={<AppRegister />} />
+            <Route
+              path="/app"
+              element={
+                <RequireAppAuth>
+                  <AppHome />
+                </RequireAppAuth>
+              }
+            />
 
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route
