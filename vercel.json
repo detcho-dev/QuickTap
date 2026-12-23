@@ -1,5 +1,12 @@
 {
-  "routes": [
+    "rewrites": [
+      {
+        "source": "/((?!.well-known).*)",
+        "destination": "/index.html"
+      }
+    ]
+
+  ,"routes": [
     { "handle": "filesystem" },
     { "src": "/(.*)", "dest": "/index.html" }
   ]
