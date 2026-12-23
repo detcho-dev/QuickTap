@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.quicktap_tags.twa",
+        "sha256_cert_fingerprints": ["96:F8:1F:56:11:5A:19:8D:59:3C:C4:85:2E:58:A2:78:B8:A0:5E:CD:60:5D:B2:AA:AA:7F:89:92:0B:20:DE:C2"]
+      }
+    }]
