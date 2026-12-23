@@ -1,18 +1,22 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { login } from "../lib/adminAuth";
+import { supabase } from "../lib/supabase";
 
 export default function AdminLogin() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  function handleSubmit(e) {
-    e.preventDefault();
-    await supabase.auth.signOut();
-    if (login(password)) navigate("/admin");
-    else setError("Wrong password");
-  }
+
+async function handleSubmit(e) {
+  e.preventDefault();
+  // مسح جلسة الأبلكيشن قبل الدخول للأدمن
+  await supabase.auth.signOut();
+
+  if (login(password)) navigate("/admin");
+  else setError("Wrong password");
+}
 
   return (
     <div className="admin-login">

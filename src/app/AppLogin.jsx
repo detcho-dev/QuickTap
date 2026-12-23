@@ -22,12 +22,10 @@ export default function AppLogin() {
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
-
-    if (!email.trim() || !password) {
-      setError("Email and password are required");
-      return;
-    }
+  
+    // مهم جداً: مسح أي جلسة سابقة قبل تسجيل الدخول
     await supabase.auth.signOut();
+  
     setLoading(true);
     try {
       await signIn(email, password);
