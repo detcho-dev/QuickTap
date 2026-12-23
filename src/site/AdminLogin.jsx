@@ -9,6 +9,7 @@ export default function AdminLogin() {
 
   function handleSubmit(e) {
     e.preventDefault();
+    await supabase.auth.signOut();
     if (login(password)) navigate("/admin");
     else setError("Wrong password");
   }

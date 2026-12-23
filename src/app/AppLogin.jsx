@@ -27,7 +27,7 @@ export default function AppLogin() {
       setError("Email and password are required");
       return;
     }
-
+    await supabase.auth.signOut();
     setLoading(true);
     try {
       await signIn(email, password);
