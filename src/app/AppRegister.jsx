@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { signUp } from "../lib/appAuth";
 import { isAppEnv } from "../lib/appEnv";
+import OpenInApp from "../components/OpenInApp";
 
 export default function AppRegister() {
   const [email, setEmail] = useState("");
@@ -53,18 +54,7 @@ export default function AppRegister() {
     }
   }
 
-  if (!appReady) {
-    return (
-      <div className="admin-login">
-        <div className="admin-login-card">
-          <h1 className="profile-name">Open in QuickTap App</h1>
-          <p className="profile-bio">
-            Registration is available inside the QuickTap mobile app only.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  if (!appReady) return <OpenInApp />;
 
   return (
     <div className="admin-login">

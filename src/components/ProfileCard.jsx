@@ -16,6 +16,7 @@ import {
 } from "react-icons/fa";
 import { SiThreads } from "react-icons/si";
 import { Globe, Link2 } from "lucide-react";  // ← Link2 جديد
+import FavoriteButton from "./FavoriteButton";
 
 const WALLET_LOGOS = {
   wallet1: "https://res.cloudinary.com/dqyxzsnyq/image/upload/v1795690140/OIP_ktax9t.webp",
@@ -208,6 +209,9 @@ export default function ProfileCard({ data, type }) {
 
   return (
     <div className="profile-card">
+      <FavoriteButton
+        profile={{ type, id: data.id, name: data.name, avatar: data.avatar }}
+      />
       {data.avatar ? (
         <div className="profile-avatar-wrap">
           <img src={data.avatar} alt={data.name} className="profile-avatar" />

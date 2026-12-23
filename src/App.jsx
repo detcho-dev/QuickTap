@@ -124,6 +124,14 @@ export default function App() {
                 </RequireAppAuth>
               }
             />
+            <Route
+              path="/app/favorites"
+              element={
+                <RequireAppAuth>
+                  <AppFavorites />
+                </RequireAppAuth>
+              }
+            />
 
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route

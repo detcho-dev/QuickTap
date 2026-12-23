@@ -43,9 +43,8 @@ export default function AppHome() {
           <p className="admin-subtitle">{email}</p>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
-          <Link to="/app/claim" className="admin-btn-primary">
-            + Claim Code
-          </Link>
+          <Link to="/app/favorites" className="admin-btn-ghost">♥ Favorites</Link>
+          <Link to="/app/claim" className="admin-btn-primary">+ Claim Code</Link>
           <button className="admin-btn-ghost danger" onClick={handleLogout}>
             Logout
           </button>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { signIn, getSession } from "../lib/appAuth";
 import { isAppEnv } from "../lib/appEnv";
+import OpenInApp from "../components/OpenInApp";
 
 export default function AppLogin() {
   const [email, setEmail] = useState("");
@@ -12,7 +13,7 @@ export default function AppLogin() {
   const appReady = isAppEnv();
 
   useEffect(() => {
-    if (!appReady) return;
+    if (!appReady) return <OpenInApp />;
     getSession().then((s) => {
       if (s) navigate("/app", { replace: true });
     });

@@ -695,3 +695,36 @@ textarea.admin-input {
     border-radius: 12px;
   }
 }
+
+.profile-card {
+  position: relative;
+}
+
+.fav-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 18px;
+  transition: all 0.2s ease;
+  z-index: 5;
+}
+
+.fav-btn:hover {
+  transform: scale(1.08);
+  color: #fff;
+}
+
+.fav-btn.active {
+  color: #f43f5e;
+}

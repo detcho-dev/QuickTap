@@ -2,20 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { getSession, onAuthChange } from "../lib/appAuth";
 import { isAppEnv } from "../lib/appEnv";
-
-function NotInApp() {
-  return (
-    <div className="admin-login">
-      <div className="admin-login-card">
-        <h1 className="profile-name">Open in QuickTap App</h1>
-        <p className="profile-bio">
-          This area is only available inside the QuickTap mobile app.
-          Scan your NFC card to open it.
-        </p>
-      </div>
-    </div>
-  );
-}
+import OpenInApp from "./OpenInApp";
 
 export default function RequireAppAuth({ children }) {
   const [status, setStatus] = useState("loading"); // loading | ok | noauth | notapp
@@ -27,6 +14,7 @@ export default function RequireAppAuth({ children }) {
     }
 
     let mounted = true;
+
     getSession()
       .then((session) => {
         if (mounted) setStatus(session ? "ok" : "noauth");
@@ -56,7 +44,7 @@ export default function RequireAppAuth({ children }) {
     );
   }
 
-  if (status === "notapp") return <NotInApp />;
+  if (status === "notapp") return <OpenInApp />;
   if (status === "noauth") return <Navigate to="/app/login" replace />;
 
   return children;
