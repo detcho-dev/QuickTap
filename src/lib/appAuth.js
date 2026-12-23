@@ -35,3 +35,10 @@ export function onAuthChange(cb) {
   });
   return () => data.subscription.unsubscribe();
 }
+export async function claimOwnership(code) {
+  const { data, error } = await supabase.rpc("claim_ownership", {
+    p_code: code,
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data[0] : data;
+}

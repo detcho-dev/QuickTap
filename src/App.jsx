@@ -31,6 +31,8 @@ import RequireAppAuth from "./components/RequireAppAuth";
 // استيراد الراوتس بتاعة المطاعم
 import { restaurantRoutes } from "./features/restaurant-system/RestaurantRoutes";
 import { RestaurantAuthProvider } from "./features/restaurant-system/context/RestaurantAuthContext";
+import AppClaim from "./app/AppClaim";
+import AppEdit from "./app/AppEdit";
 
 function Layout() {
   return (
@@ -103,6 +105,22 @@ export default function App() {
               element={
                 <RequireAppAuth>
                   <AppHome />
+                </RequireAppAuth>
+              }
+            />
+            <Route
+              path="/app/claim"
+              element={
+                <RequireAppAuth>
+                  <AppClaim />
+                </RequireAppAuth>
+              }
+            />
+            <Route
+              path="/app/edit/:id"
+              element={
+                <RequireAppAuth>
+                  <AppEdit />
                 </RequireAppAuth>
               }
             />
