@@ -1,4 +1,5 @@
 {
+  "id": "/",
   "name": "QuickTap",
   "short_name": "QuickTap",
   "description": "Smart NFC Cards & Digital Profiles",
@@ -8,6 +9,8 @@
   "background_color": "#0B0D15",
   "theme_color": "#7C6CF8",
   "orientation": "portrait",
+  "categories": ["business", "productivity"],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/icon-192.png",
