@@ -66,14 +66,10 @@ function NotFound() {
 export default function App() {
   // تسجيل الـ Service Worker (PWA)
   useEffect(() => {
-    if ("serviceWorker" in navigator) {
-      const onLoad = () => {
-        navigator.serviceWorker.register("/sw.js").catch(() => {});
-      };
-      if (document.readyState === "complete") onLoad();
-      else window.addEventListener("load", onLoad);
-
-      return () => window.removeEventListener("load", onLoad);
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').then(() => {
+        console.log('SW registered');
+      }).catch(console.error);
     }
   }, []);
 
