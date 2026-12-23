@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { signIn, getSession } from "../lib/appAuth";
 import { isAppEnv } from "../lib/appEnv";
 import OpenInApp from "../components/OpenInApp";
+import { supabase } from "../lib/supabase";
 
 export default function AppLogin() {
   const [email, setEmail] = useState("");
