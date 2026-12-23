@@ -26,13 +26,14 @@ import AdminRoute from "./components/AdminRoute";
 import AppLogin from "./app/AppLogin";
 import AppRegister from "./app/AppRegister";
 import AppHome from "./app/AppHome";
+import AppClaim from "./app/AppClaim";
+import AppEdit from "./app/AppEdit";
+import AppFavorites from "./app/AppFavorites";
 import RequireAppAuth from "./components/RequireAppAuth";
 
 // استيراد الراوتس بتاعة المطاعم
 import { restaurantRoutes } from "./features/restaurant-system/RestaurantRoutes";
 import { RestaurantAuthProvider } from "./features/restaurant-system/context/RestaurantAuthContext";
-import AppClaim from "./app/AppClaim";
-import AppEdit from "./app/AppEdit";
 
 function Layout() {
   return (
@@ -100,6 +101,7 @@ export default function App() {
             {/* Mobile App Auth (بدون Nav/Footer) */}
             <Route path="/app/login" element={<AppLogin />} />
             <Route path="/app/register" element={<AppRegister />} />
+
             <Route
               path="/app"
               element={
@@ -108,6 +110,7 @@ export default function App() {
                 </RequireAppAuth>
               }
             />
+
             <Route
               path="/app/claim"
               element={
@@ -116,6 +119,7 @@ export default function App() {
                 </RequireAppAuth>
               }
             />
+
             <Route
               path="/app/edit/:id"
               element={
@@ -124,6 +128,7 @@ export default function App() {
                 </RequireAppAuth>
               }
             />
+
             <Route
               path="/app/favorites"
               element={
