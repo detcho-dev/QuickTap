@@ -33,7 +33,18 @@ const EMPTY = {
   wallet4: "",
   custom_url: "",
   custom_label: "",
+  ownership_active: false,
+  owner_email: "",
+  activation_code: "",
 };
+
+function generateCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 8; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  if (!/[A-Z]/.test(code) || !/[0-9]/.test(code)) return generateCode();
+  return code;
+}
 
 export default function AdminDashboard() {
   const [form, setForm] = useState(EMPTY);
@@ -71,7 +82,7 @@ export default function AdminDashboard() {
     setLoading(true);
 
     const payload = Object.fromEntries(
-      Object.entries(form).filter(([, v]) => v !== "" && v !== null),
+      Object.entries(form).filter(([, v]) => v !== "" && v !== null && v !== undefined)
     );
 
     const { error } = await supabase
@@ -200,6 +211,61 @@ export default function AdminDashboard() {
             />
           </div>
         </div>
+
+        <h3 className="admin-section-title" style={{ marginTop: 24 }}>
+  Ownership
+</h3>
+<div className="admin-grid-2">
+  <div className="admin-field">
+    <label>Ownership Active</label>
+    <input
+      type="checkbox"
+      checked={!!form.ownership_active}
+      onChange={(e) => {
+        const checked = e.target.checked;
+        setForm((f) => ({
+          ...f,
+          ownership_active: checked,
+          activation_code: checked
+            ? (f.activation_code || generateCode())
+            : "",
+        }));
+      }}
+    />
+  </div>
+
+  <div className="admin-field">
+    <label>Activation Code</label>
+    <div style={{ display: "flex", gap: 8 }}>
+      <input
+        className="admin-input"
+        value={form.activation_code}
+        onChange={(e) => update("activation_code", e.target.value.toUpperCase())}
+        disabled={!form.ownership_active}
+        placeholder="Auto-generated"
+      />
+      <button
+        type="button"
+        className="admin-btn-ghost"
+        disabled={!form.ownership_active}
+        onClick={() => update("activation_code", generateCode())}
+      >
+        Generate
+      </button>
+    </div>
+    <small>Give this code to the customer. They use it in the app to claim ownership.</small>
+  </div>
+
+  <div className="admin-field">
+    <label>Owner Email (claimed)</label>
+    <input
+      className="admin-input"
+      value={form.owner_email || ""}
+      onChange={(e) => update("owner_email", e.target.value)}
+      placeholder="Not claimed yet"
+    />
+  </div>
+</div>
 
         {/* ===== Contact ===== */}
         <h3 className="admin-section-title" style={{ marginTop: 24 }}>
