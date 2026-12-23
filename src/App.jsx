@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -23,7 +24,6 @@ import AdminRoute from "./components/AdminRoute";
 
 // استيراد الراوتس بتاعة المطاعم
 import { restaurantRoutes } from "./features/restaurant-system/RestaurantRoutes";
-// 👇 NEW
 import { RestaurantAuthProvider } from "./features/restaurant-system/context/RestaurantAuthContext";
 
 function Layout() {
@@ -64,12 +64,22 @@ function NotFound() {
 }
 
 export default function App() {
+  // تسجيل الـ Service Worker (PWA)
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      const onLoad = () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      };
+      if (document.readyState === "complete") onLoad();
+      else window.addEventListener("load", onLoad);
+
+      return () => window.removeEventListener("load", onLoad);
+    }
+  }, []);
+
   return (
     <I18nProvider>
       <BrowserRouter>
-        {/* 👇 NEW — must wrap <Routes>, so every restaurant page
-               (login, protected dashboard, customer pay) can call
-               useRestaurantAuth() */}
         <RestaurantAuthProvider>
           <Routes>
             <Route element={<Layout />}>
@@ -89,7 +99,6 @@ export default function App() {
               }
             />
 
-            {/* راوتس المطاعم (لازم تكون قبل الـ 404) */}
             {restaurantRoutes.map((route) => (
               <Route
                 key={route.path}
@@ -98,7 +107,6 @@ export default function App() {
               />
             ))}
 
-            {/* أي لينك غلط هيروح هنا */}
             <Route path="*" element={<NotFound />} />
           </Routes>
         </RestaurantAuthProvider>
