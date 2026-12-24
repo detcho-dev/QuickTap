@@ -80,7 +80,10 @@ export default async function handler(req, res) {
         if (profile) {
           name = profile.name || profile.id || name;
           if (profile.bio) bio = profile.bio;
-          if (profile.avatar) avatar = profile.avatar;
+          if (profile.avatar) avatar = profile.avatar.replace(
+            "/upload/",
+            "/upload/c_fill,w_512,h_512,q_auto,f_jpg/",
+          );
         }
       }
     }
