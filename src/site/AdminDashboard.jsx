@@ -27,21 +27,23 @@ const EMPTY = {
   youtube: "",
   maps: "",
   instapay: "",
-  wallet1: "",   // ← جديد
-  wallet2: "",   // ← جديد
-  wallet3: "",   // ← جديد
+  wallet1: "",
+  wallet2: "",
+  wallet3: "",
   wallet4: "",
   custom_url: "",
   custom_label: "",
   ownership_active: false,
-  owner_email: "",
   activation_code: "",
+  owner_email: "",
 };
 
 function generateCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let code = "";
-  for (let i = 0; i < 8; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  for (let i = 0; i < 8; i++) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
   if (!/[A-Z]/.test(code) || !/[0-9]/.test(code)) return generateCode();
   return code;
 }
@@ -52,6 +54,7 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState(null);
   const [search, setSearch] = useState("");
+  const [ownershipFilter, setOwnershipFilter] = useState("all");
   const navigate = useNavigate();
 
   async function fetchProfiles() {
@@ -82,7 +85,10 @@ export default function AdminDashboard() {
     setLoading(true);
 
     const payload = Object.fromEntries(
-      Object.entries(form).filter(([, v]) => v !== "" && v !== null && v !== undefined)
+      Object.entries(form).map(([k, v]) => [
+        k,
+        v === "" || v === undefined ? null : v,
+      ]),
     );
 
     const { error } = await supabase
@@ -111,7 +117,13 @@ export default function AdminDashboard() {
   }
 
   function handleEdit(p) {
-    setForm({ ...EMPTY, ...p });
+    setForm({
+      ...EMPTY,
+      ...p,
+      ownership_active: !!p.ownership_active,
+      activation_code: p.activation_code || "",
+      owner_email: p.owner_email || "",
+    });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -120,11 +132,27 @@ export default function AdminDashboard() {
     navigate("/admin/login");
   }
 
-  const filtered = profiles.filter(
-    (p) =>
-      p.id.toLowerCase().includes(search.toLowerCase()) ||
-      p.name.toLowerCase().includes(search.toLowerCase()),
-  );
+  // ===== الفلترة + البحث =====
+  const filtered = profiles.filter((p) => {
+    const q = search.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      (p.id || "").toLowerCase().includes(q) ||
+      (p.name || "").toLowerCase().includes(q) ||
+      (p.activation_code || "").toLowerCase().includes(q) ||
+      (p.owner_email || "").toLowerCase().includes(q);
+
+    let matchesOwnership = true;
+    if (ownershipFilter === "owned") {
+      matchesOwnership = !!p.owner_email; // مملوك فعلياً (حد Claim)
+    } else if (ownershipFilter === "unowned") {
+      matchesOwnership = !p.owner_email; // غير مملوك
+    } else if (ownershipFilter === "active") {
+      matchesOwnership = !!p.ownership_active; // التفعيل مفعل وجاهز للكود
+    }
+
+    return matchesSearch && matchesOwnership;
+  });
 
   return (
     <div className="admin-page">
@@ -154,7 +182,7 @@ export default function AdminDashboard() {
           {form.id ? "Edit Profile" : "Add New Profile"}
         </h2>
 
-        {/* ===== Basic Info ===== */}
+        {/* Basic Info */}
         <div className="admin-grid-2">
           <div className="admin-field">
             <label>ID *</label>
@@ -212,62 +240,79 @@ export default function AdminDashboard() {
           </div>
         </div>
 
+        {/* Ownership */}
         <h3 className="admin-section-title" style={{ marginTop: 24 }}>
-  Ownership
-</h3>
-<div className="admin-grid-2">
-  <div className="admin-field">
-    <label>Ownership Active</label>
-    <input
-      type="checkbox"
-      checked={!!form.ownership_active}
-      onChange={(e) => {
-        const checked = e.target.checked;
-        setForm((f) => ({
-          ...f,
-          ownership_active: checked,
-          activation_code: checked
-            ? (f.activation_code || generateCode())
-            : "",
-        }));
-      }}
-    />
-  </div>
+          Ownership
+        </h3>
 
-  <div className="admin-field">
-    <label>Activation Code</label>
-    <div style={{ display: "flex", gap: 8 }}>
-      <input
-        className="admin-input"
-        value={form.activation_code}
-        onChange={(e) => update("activation_code", e.target.value.toUpperCase())}
-        disabled={!form.ownership_active}
-        placeholder="Auto-generated"
-      />
-      <button
-        type="button"
-        className="admin-btn-ghost"
-        disabled={!form.ownership_active}
-        onClick={() => update("activation_code", generateCode())}
-      >
-        Generate
-      </button>
-    </div>
-    <small>Give this code to the customer. They use it in the app to claim ownership.</small>
-  </div>
+        <div className="admin-grid-2">
+          <div className="admin-field">
+            <label>Ownership Active</label>
+            <input
+              type="checkbox"
+              checked={!!form.ownership_active}
+              onChange={(e) => {
+                const checked = e.target.checked;
+                setForm((f) => ({
+                  ...f,
+                  ownership_active: checked,
+                  activation_code: checked
+                    ? f.activation_code || generateCode()
+                    : null,
+                  owner_email: checked ? f.owner_email : null,
+                }));
+              }}
+            />
+            <small>Customer can claim using the code below</small>
+          </div>
 
-  <div className="admin-field">
-    <label>Owner Email (claimed)</label>
-    <input
-      className="admin-input"
-      value={form.owner_email || ""}
-      onChange={(e) => update("owner_email", e.target.value)}
-      placeholder="Not claimed yet"
-    />
-  </div>
-</div>
+          <div className="admin-field">
+            <label>Activation Code</label>
+            <div style={{ display: "flex", gap: 8 }}>
+              <input
+                className="admin-input"
+                value={form.activation_code || ""}
+                onChange={(e) =>
+                  update("activation_code", e.target.value.toUpperCase())
+                }
+                disabled={!form.ownership_active}
+                placeholder="Auto-generated"
+              />
+              <button
+                type="button"
+                className="admin-btn-ghost"
+                disabled={!form.ownership_active}
+                onClick={() => update("activation_code", generateCode())}
+              >
+                Generate
+              </button>
+              {form.activation_code && (
+                <button
+                  type="button"
+                  className="admin-btn-ghost"
+                  onClick={() => {
+                    navigator.clipboard.writeText(form.activation_code);
+                    setMessage({ type: "ok", text: "Code copied ✅" });
+                  }}
+                >
+                  Copy
+                </button>
+              )}
+            </div>
+          </div>
 
-        {/* ===== Contact ===== */}
+          <div className="admin-field">
+            <label>Owner Email (claimed)</label>
+            <input
+              className="admin-input"
+              value={form.owner_email || ""}
+              onChange={(e) => update("owner_email", e.target.value)}
+              placeholder="Not claimed yet"
+            />
+          </div>
+        </div>
+
+        {/* Contact */}
         <h3 className="admin-section-title" style={{ marginTop: 24 }}>
           Contact
         </h3>
@@ -338,7 +383,6 @@ export default function AdminDashboard() {
             />
             <small>Username or full link</small>
           </div>
-          
 
           <div className="admin-field">
             <label>Google Maps</label>
@@ -352,151 +396,80 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* ===== Electronic Wallets ===== */}
-<h3 className="admin-section-title" style={{ marginTop: 24 }}>
-  Electronic Wallets
-</h3>
+        {/* Wallets */}
+        <h3 className="admin-section-title" style={{ marginTop: 24 }}>
+          Electronic Wallets
+        </h3>
 
-<div className="admin-grid-2">
-  <div className="admin-field">
-    <label>Vodafone Cash Link</label>
-    <input
-      className="admin-input"
-      placeholder="https://..."
-      value={form.wallet1}
-      onChange={(e) => update("wallet1", e.target.value)}
-    />
-  </div>
+        <div className="admin-grid-2">
+          <div className="admin-field">
+            <label>Vodafone Cash Link</label>
+            <input
+              className="admin-input"
+              placeholder="https://..."
+              value={form.wallet1}
+              onChange={(e) => update("wallet1", e.target.value)}
+            />
+          </div>
+          <div className="admin-field">
+            <label>Orange Cash Link</label>
+            <input
+              className="admin-input"
+              placeholder="https://..."
+              value={form.wallet2}
+              onChange={(e) => update("wallet2", e.target.value)}
+            />
+          </div>
+          <div className="admin-field">
+            <label>E& Money Link</label>
+            <input
+              className="admin-input"
+              placeholder="https://..."
+              value={form.wallet3}
+              onChange={(e) => update("wallet3", e.target.value)}
+            />
+          </div>
+          <div className="admin-field">
+            <label>WE Pay Link</label>
+            <input
+              className="admin-input"
+              placeholder="https://..."
+              value={form.wallet4}
+              onChange={(e) => update("wallet4", e.target.value)}
+            />
+          </div>
+        </div>
 
-  <div className="admin-field">
-    <label>Orange Cash Link</label>
-    <input
-      className="admin-input"
-      placeholder="https://..."
-      value={form.wallet2}
-      onChange={(e) => update("wallet2", e.target.value)}
-    />
-  </div>
-
-  <div className="admin-field">
-    <label>E& Money Link</label>
-    <input
-      className="admin-input"
-      placeholder="https://..."
-      value={form.wallet3}
-      onChange={(e) => update("wallet3", e.target.value)}
-    />
-  </div>
-
-  <div className="admin-field">
-    <label>WE Pay Link</label>
-    <input
-      className="admin-input"
-      placeholder="https://..."
-      value={form.wallet4}
-      onChange={(e) => update("wallet4", e.target.value)}
-    />
-  </div>
-</div>
-
-        {/* ===== Social Links ===== */}
+        {/* Social */}
         <h3 className="admin-section-title" style={{ marginTop: 24 }}>
           Social Links
         </h3>
 
         <div className="admin-grid-3">
-          <div className="admin-field">
-            <label>Instagram</label>
-            <input
-              className="admin-input"
-              placeholder="username"
-              value={form.instagram}
-              onChange={(e) => update("instagram", e.target.value)}
-            />
-          </div>
-
-          <div className="admin-field">
-            <label>TikTok</label>
-            <input
-              className="admin-input"
-              placeholder="username"
-              value={form.tiktok}
-              onChange={(e) => update("tiktok", e.target.value)}
-            />
-          </div>
-
-          <div className="admin-field">
-            <label>Facebook</label>
-            <input
-              className="admin-input"
-              placeholder="username"
-              value={form.facebook}
-              onChange={(e) => update("facebook", e.target.value)}
-            />
-          </div>
-
-          <div className="admin-field">
-            <label>Twitter / X</label>
-            <input
-              className="admin-input"
-              placeholder="username"
-              value={form.twitter}
-              onChange={(e) => update("twitter", e.target.value)}
-            />
-          </div>
-
-          <div className="admin-field">
-            <label>Threads</label>
-            <input
-              className="admin-input"
-              placeholder="username"
-              value={form.threads}
-              onChange={(e) => update("threads", e.target.value)}
-            />
-          </div>
-
-          <div className="admin-field">
-            <label>LinkedIn</label>
-            <input
-              className="admin-input"
-              placeholder="username"
-              value={form.linkedin}
-              onChange={(e) => update("linkedin", e.target.value)}
-            />
-          </div>
-
-          <div className="admin-field">
-            <label>GitHub</label>
-            <input
-              className="admin-input"
-              placeholder="username"
-              value={form.github}
-              onChange={(e) => update("github", e.target.value)}
-            />
-          </div>
-
-          <div className="admin-field">
-            <label>Discord</label>
-            <input
-              className="admin-input"
-              placeholder="https://discord.gg/..."
-              value={form.discord}
-              onChange={(e) => update("discord", e.target.value)}
-            />
-          </div>
-
-          <div className="admin-field">
-            <label>YouTube</label>
-            <input
-              className="admin-input"
-              placeholder="@channel or link"
-              value={form.youtube}
-              onChange={(e) => update("youtube", e.target.value)}
-            />
-          </div>
+          {[
+            ["instagram", "Instagram", "username"],
+            ["tiktok", "TikTok", "username"],
+            ["facebook", "Facebook", "username"],
+            ["twitter", "Twitter / X", "username"],
+            ["threads", "Threads", "username"],
+            ["linkedin", "LinkedIn", "username"],
+            ["github", "GitHub", "username"],
+            ["discord", "Discord", "https://discord.gg/..."],
+            ["youtube", "YouTube", "@channel or link"],
+          ].map(([key, label, ph]) => (
+            <div className="admin-field" key={key}>
+              <label>{label}</label>
+              <input
+                className="admin-input"
+                placeholder={ph}
+                value={form[key] || ""}
+                onChange={(e) => update(key, e.target.value)}
+              />
+            </div>
+          ))}
         </div>
 
-        {/* ===== Other ===== */}
+        {/* Other */}
         <h3 className="admin-section-title" style={{ marginTop: 24 }}>
           Other
         </h3>
@@ -511,6 +484,7 @@ export default function AdminDashboard() {
               onChange={(e) => update("website", e.target.value)}
             />
           </div>
+
           <div className="admin-field">
             <label>Menu URL (زرار المينيو)</label>
             <input
@@ -519,7 +493,6 @@ export default function AdminDashboard() {
               value={form.menu_url}
               onChange={(e) => update("menu_url", e.target.value)}
             />
-            <small>لو حابب تضيف زرار مينيو يفتح صفحة تانية</small>
           </div>
 
           <div className="admin-field">
@@ -530,7 +503,6 @@ export default function AdminDashboard() {
               value={form.custom_label}
               onChange={(e) => update("custom_label", e.target.value)}
             />
-            <small>Text shown on the button tooltip</small>
           </div>
 
           <div className="admin-field admin-full">
@@ -545,11 +517,7 @@ export default function AdminDashboard() {
         </div>
 
         <div className="admin-actions">
-          <button
-            type="submit"
-            className="admin-btn-primary"
-            disabled={loading}
-          >
+          <button type="submit" className="admin-btn-primary" disabled={loading}>
             {loading
               ? "Saving..."
               : form.id && profiles.find((p) => p.id === form.id)
@@ -574,17 +542,34 @@ export default function AdminDashboard() {
           <h2 className="admin-section-title">
             All Profiles ({filtered.length})
           </h2>
-          <input
-            className="admin-input"
-            style={{ maxWidth: 260 }}
-            placeholder="Search..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            {/* فلتر الملكية */}
+            <select
+              className="admin-input"
+              style={{ maxWidth: 200 }}
+              value={ownershipFilter}
+              onChange={(e) => setOwnershipFilter(e.target.value)}
+            >
+              <option value="all">All Ownership</option>
+              <option value="owned">Owned (Claimed)</option>
+              <option value="unowned">Unowned</option>
+              <option value="active">Active Code</option>
+            </select>
+
+            {/* بحث */}
+            <input
+              className="admin-input"
+              style={{ maxWidth: 260 }}
+              placeholder="Search ID, Name, Code..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
         </div>
 
         {filtered.length === 0 ? (
-          <p className="admin-subtitle">No profiles yet.</p>
+          <p className="admin-subtitle">No profiles match your filter.</p>
         ) : (
           <div className="admin-table">
             {filtered.map((p) => (
@@ -598,12 +583,55 @@ export default function AdminDashboard() {
                     </div>
                   )}
                   <div>
-                    <div className="admin-row-name">{p.name}</div>
+                    <div className="admin-row-name">
+                      {p.name}
+                      {p.owner_email && (
+                        <span
+                          style={{
+                            marginInlineStart: 8,
+                            fontSize: 11,
+                            padding: "2px 8px",
+                            borderRadius: 999,
+                            background: "rgba(74,222,128,0.15)",
+                            color: "#4ade80",
+                            border: "1px solid rgba(74,222,128,0.4)",
+                          }}
+                        >
+                          Owned
+                        </span>
+                      )}
+                      {!p.owner_email && p.ownership_active && (
+                        <span
+                          style={{
+                            marginInlineStart: 8,
+                            fontSize: 11,
+                            padding: "2px 8px",
+                            borderRadius: 999,
+                            background: "rgba(124,108,248,0.15)",
+                            color: "#c4b5fd",
+                            border: "1px solid rgba(124,108,248,0.4)",
+                          }}
+                        >
+                          Active Code
+                        </span>
+                      )}
+                    </div>
                     <div className="admin-row-id">
                       /{p.type}/{p.id}
+                      {p.activation_code && (
+                        <span style={{ marginInlineStart: 8, opacity: 0.85 }}>
+                          • Code: <strong>{p.activation_code}</strong>
+                        </span>
+                      )}
+                      {p.owner_email && (
+                        <span style={{ marginInlineStart: 8, opacity: 0.85 }}>
+                          • Owner: {p.owner_email}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
+
                 <div className="admin-row-actions">
                   <a
                     href={`/${p.type}/${p.id}`}
