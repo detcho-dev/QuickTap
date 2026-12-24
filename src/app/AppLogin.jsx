@@ -4,6 +4,7 @@ import { signIn, getSession } from "../lib/appAuth";
 import { isAppEnv } from "../lib/appEnv";
 import OpenInApp from "../components/OpenInApp";
 import { supabase } from "../lib/supabase";
+import { toast } from "../lib/toast";
 
 export default function AppLogin() {
   const [email, setEmail] = useState("");
