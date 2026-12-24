@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import ProfileCard from "../components/ProfileCard";
+import { setProfileMeta, resetMeta } from "../lib/seo";
 
-// 🔽 غيّر ده للينك اللوجو بتاعك
 const LOGO_URL = "https://quicktap-tags.vercel.app/og-image.png";
 const SITE_URL = "https://quicktap-tags.vercel.app";
 const SITE_NAME = "QuickTap";
@@ -37,6 +37,22 @@ export default function ProfilePage({ type }) {
       active = false;
     };
   }, [id, type]);
+
+  // ===== SEO Meta Tags =====
+  useEffect(() => {
+    if (!data) {
+      resetMeta();
+      return;
+    }
+    setProfileMeta({
+      title: `${data.name || id} — ${SITE_NAME}`,
+      description:
+        data.bio || `Connect with ${data.name || id} on ${SITE_NAME}`,
+      image: data.avatar || LOGO_URL,
+      url: window.location.href,
+    });
+    return () => resetMeta();
+  }, [data, id]);
 
   if (loading) {
     return (
