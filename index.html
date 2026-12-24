@@ -2,7 +2,7 @@
 <html lang="en" translate="no">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
     <title>QuickTap — Premium NFC Smart Cards & Tags | Egypt</title>
     <meta name="title" content="QuickTap — Smart Cards & Tags" />
@@ -70,13 +70,20 @@
     <link rel="me" href="https://www.instagram.com/quicktaptags" />
     <link rel="me" href="https://wa.me/201507619640" />
     <link rel="me" href="mailto:quicktaptags@hotmail.com" />
+
+    <!-- PWA Manifest & Theme -->
     <link rel="manifest" href="/manifest.json" />
-<meta name="theme-color" content="#7C6CF8" />
-<link rel="apple-touch-icon" href="/icon-192.png" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="QuickTap" />
-<link rel="serviceworker" href="/sw.js">
+    <meta name="theme-color" content="#7C6CF8" />
+
+    <!-- iOS PWA / Add to Home Screen -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="QuickTap" />
+
+    <!-- Service Worker link (optional aid for PWABuilder detection) -->
+    <link rel="serviceworker" href="/sw.js" />
+
     <!-- Structured Data -->
     <script type="application/ld+json">
       {
@@ -195,9 +202,7 @@
           }
         ]
       }
-      
     </script>
-    
   </head>
   <body>
     <div id="root"></div>

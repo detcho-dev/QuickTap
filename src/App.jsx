@@ -30,6 +30,7 @@ import AppClaim from "./app/AppClaim";
 import AppEdit from "./app/AppEdit";
 import AppFavorites from "./app/AppFavorites";
 import RequireAppAuth from "./components/RequireAppAuth";
+import ToastHost from "./components/ToastHost";
 
 // استيراد الراوتس بتاعة المطاعم
 import { restaurantRoutes } from "./features/restaurant-system/RestaurantRoutes";
@@ -89,6 +90,7 @@ export default function App() {
   return (
     <I18nProvider>
       <BrowserRouter>
+      <ToastHost />
         <RestaurantAuthProvider>
           <Routes>
             <Route element={<Layout />}>

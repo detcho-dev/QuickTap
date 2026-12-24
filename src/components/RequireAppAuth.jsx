@@ -46,6 +46,5 @@ export default function RequireAppAuth({ children }) {
 
   if (status === "notapp") return <OpenInApp />;
   if (status === "noauth") return <Navigate to="/app/login" replace />;
-
   return children;
 }

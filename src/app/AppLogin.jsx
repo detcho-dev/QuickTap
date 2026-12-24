@@ -30,6 +30,7 @@ export default function AppLogin() {
     setLoading(true);
     try {
       await signIn(email, password);
+      toast.success("Welcome back!");
       navigate("/app", { replace: true });
     } catch (err) {
       setError(err?.message || "Login failed");

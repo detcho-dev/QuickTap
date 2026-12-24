@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { signUp } from "../lib/appAuth";
 import { isAppEnv } from "../lib/appEnv";
 import OpenInApp from "../components/OpenInApp";
+import { toast } from "../lib/toast";
 
 export default function AppRegister() {
   const [email, setEmail] = useState("");
@@ -45,7 +46,7 @@ export default function AppRegister() {
         );
         return;
       }
-
+      toast.success("Welcome to QuickTap! 🎉 Now claim your card with the activation code.");
       navigate("/app", { replace: true });
     } catch (err) {
       setError(err?.message || "Registration failed");
