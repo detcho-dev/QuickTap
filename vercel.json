@@ -1,13 +1,21 @@
 {
-    "rewrites": [
-      {
-        "source": "/((?!.well-known).*)",
-        "destination": "/index.html"
-      }
-    ]
-
-  ,"routes": [
-    { "handle": "filesystem" },
-    { "src": "/(.*)", "dest": "/index.html" }
+  "functions": {
+    "api/meta.js": {
+      "includeFiles": "dist/index.html"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/user/:id",
+      "destination": "/api/meta?type=user&id=:id"
+    },
+    {
+      "source": "/company/:id",
+      "destination": "/api/meta?type=company&id=:id"
+    },
+    {
+      "source": "/((?!api|assets|.well-known|.*\\..*).*)",
+      "destination": "/index.html"
+    }
   ]
 }
